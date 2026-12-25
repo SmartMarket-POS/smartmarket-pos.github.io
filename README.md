@@ -1,141 +1,180 @@
-[README.txt](https://github.com/user-attachments/files/36806697/README.txt)
-<div align="center">
+<div align="center" id="top">
 
-# 🛒 SmartMarket POS — v1.5
+# 🛒 SmartMarket POS — v1.3
 ### Enterprise Supermarket Point of Sale & Accounting System
 #### نظام إدارة السوبرماركت ونقاط البيع والمحاسبة المتكامل
 
 [![.NET](https://img.shields.io/badge/.NET-8.0%20Windows-512BD4?style=for-the-badge&logo=dotnet)](https://dotnet.microsoft.com/)
 [![SQL Server](https://img.shields.io/badge/SQL%20Server-Express%20%7C%20Enterprise-CC2927?style=for-the-badge&logo=microsoftsqlserver)](https://www.microsoft.com/sql-server)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6?style=for-the-badge&logo=windows)](https://www.microsoft.com/windows)
-[![Security](https://img.shields.io/badge/License-RSA--2048%20%7C%20DPAPI-10B981?style=for-the-badge)]()
+[![Security](https://img.shields.io/badge/Security-RSA--2048%20%7C%20DPAPI%20%7C%20PBKDF2-10B981?style=for-the-badge)]()
 
-[🇺🇸 English Documentation](#-english-documentation) • [🇩🇿 التوثيق باللغة العربية](#-التوثيق-باللغة-العربية)
+<br/>
+
+### 🧭 Quick Navigation • التنقل السريع
+[**⚖️ Judges & Evaluators (EN)**](#-judges--evaluators-documentation-en) &nbsp;|&nbsp;
+[**⚖️ لجنة التحكيم والمقيّمون (AR)**](#-توثيق-لجنة-التحكيم-والمقيمين-ar) &nbsp;|&nbsp;
+[**🏪 Shop Owners Guide (EN)**](#-shop-owners--store-managers-guide-en) &nbsp;|&nbsp;
+[**🏪 دليل أصحاب المحلات (AR)**](#-دليل-أصحاب-المحلات-والمستخدمين-ar)
 
 </div>
 
 ---
 
-## 🇺🇸 English Documentation
+<a id="judges--evaluators-documentation-en"></a>
+## ⚖️ Judges & Evaluators Documentation (EN)
 
-### 📋 Overview
-**SmartMarket POS v1.5** is a high-performance desktop Point of Sale (POS) and comprehensive accounting solution built with **C# (.NET 8 Windows Forms)** and **Microsoft SQL Server**. Engineered to scale beyond **10 million records**, it combines retail speed, double-entry financial accuracy, hardware peripherals integration, **Gemini AI** automation, **Telegram Bot** alerts, and a built-in **LAN Web POS** for mobile devices.
+### 📋 Architectural Overview
+**SmartMarket POS — v1.3** is a production-grade desktop Point of Sale (POS) and double-entry accounting system engineered with **C# (.NET 8 Windows Forms)** and **Microsoft SQL Server**. Designed to scale beyond **10 million records**, it integrates retail checkout speed, accounting integrity, hardware peripherals, **Google Gemini AI** automation, **Telegram Bot** reporting, and an embedded **LAN Web POS** server.
 
-### ✨ Key Features
+### ⚡ 2-Minute Evaluation Guide (Zero-Friction Setup)
+1. **Launch & Auto-Provisioning:** Run `Supermarket_System.exe`. The startup engine (`DatabaseConfig.TryEnsureStartupConnection`) automatically detects local SQL Server (`localhost`, `.\SQLEXPRESS`, or `(localdb)\MSSQLLocalDB`) and provisions `SupermarketDB` with all tables and indexes from `Database_Setup.sql`—no manual `.env` setup required.
+2. **Default Evaluator Credentials:**
+   * **Username:** `admin`
+   * **Password:** `0000`
+3. **Optional API Keys (In-App UI):**
+   * **Gemini AI & Admin Protection:** Open **Smart Assistant (Gemini AI) → ⚙️ Settings** to configure `GEMINI_API_KEY`, `HF_API_KEY`, `SUPERMARKET_DB_CONNECTION`, and `SUPERMARKET_ADMIN_KEY` (automatically encrypted locally via **Windows DPAPI**).
+   * **Telegram Alerts:** Open **Advanced Management → Balances, Archiving, Telegram & Currencies** to configure `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
 
-#### 1. 🛒 High-Speed Point of Sale (POS)
-* **Flexible & Split Payments:** Supports Cash, Customer Credit (Debt), and Split Payments (Cash + CIB/Edahabia Card + Credit) in a single invoice.
-* **Multi-Unit & Multi-Barcode:** Link Piece, Pack, and Carton barcodes with distinct prices and automatic base-unit stock conversion.
-* **Electronic Scale & Scanner Sanitization:** Parses weight/price scale barcodes and automatically normalizes `AZERTY`, `QWERTY`, and Arabic keyboard layout mismatches.
-* **Automated Promotions & Loyalty:** Built-in quantity discounts, `Buy 2 Get 1 Free` bundles, and customer loyalty points earning/redemption.
+### 🏗️ Software Architecture & Engineering Highlights
+* **Modular Separation of Concerns:**
+  * `BaseSmartLogForm.cs`: Unified base class for all 8 audit/log modules (`DoubleBuffered`, DPI scaling, centralized error logging).
+  * `ThermalReceiptPaginator.cs` & `Form1.Printing.cs`: Dynamic pagination engine splitting long 80mm/58mm thermal receipts cleanly across `e.HasMorePages`.
+  * `EnterpriseFeaturesService.cs`: Handles Weighted Average Cost (WAC), FEFO batch deduction, fiscal year archiving, and Islamic Zakat (2.5%) valuation.
+  * `DatabaseConfig.cs` & `LicenseManager.cs`: Asymmetric **RSA-2048** hardware-locked licensing with anti-clock-tampering protection, **Windows DPAPI** secret/backup encryption, and `PBKDF2-HMACSHA256` (100,000 iterations) password hashing.
+  * `AppLogger.cs`: Thread-safe structured logger with log rotation and automatic sensitive-data sanitization.
+* **High-Concurrency & SARGable Queries:** Uses `async/await` with `CancellationTokenSource` to eliminate UI thread blocking, prefix-indexed (`SARGable`) directory searches, and `UPDLOCK/ROWLOCK` SQL transactions to prevent negative stock.
 
-#### 2. 📊 Accounting Engine & Fiscal Closing
-* **Weighted Average Cost (WAC):** Automatically recalculates average purchase cost upon every supplier purchase invoice.
-* **Root-Level Transaction Undo:** Atomically reverses any erroneous movement (sale, expense, transfer, damage) inside a SQL transaction, restoring stock quantities, cash balances, and party ledgers.
-* **Cash Denomination Counter:** Built-in banknote/coin counter (2000, 1000, 500 DZD...) with automatic shortage/surplus posting.
-* **Fiscal Year Closing & Archiving:** One-click year-end closing that archives historical invoices into `Sales_Archive` and carries forward closing balances.
-
-#### 3. 📦 Inventory & FEFO Batch Tracking
-* **Expiry Tracking (FEFO):** First-Expired, First-Out batch deduction with 30-day proactive expiration alerts.
-* **Returns & Write-Offs:** Full Sales & Purchase Returns management with return receipt printing, plus authorized damaged-goods logging.
-
-#### 4. 🤖 Gemini AI & Telegram Bot Integration
-* **AI Invoice Scanner (OCR):** Scan supplier invoices via Gemini AI to extract items, costs, and quantities directly into inventory.
-* **Financial Advisor & Voice Commands:** AI store analytics, voice-to-action cashier commands, and neural Text-to-Speech (TTS) audio feedback.
-* **Telegram Bot Alerts:** Automated daily sales reports, below-cost sale warnings, low-stock alerts, and encrypted backup uploads.
-
-#### 5. 📱 LAN Mobile POS & Stocktaking
-* **Built-in Local Web Server:** Enables staff to use smartphones or browsers over local Wi-Fi for mobile sales and rapid stocktaking without internet access.
-
-#### 6. 🕌 Islamic Zakat Calculator & Localization
-* **Automated Zakat Calculation (2.5%):** Computes Zakat Nisab based on liquid cash, vault balances, inventory valuation, and receivables minus supplier payables, with automatic Hawl reminders.
-* **Full RTL & Dark Mode:** Seamless Arabic RTL interface, global Dark Mode theme engine, and 80mm/58mm thermal + A4 reporting.
-
-### 🛡️ Security & Architecture
-* **Password Hashing:** `PBKDF2-HMACSHA256` (100,000 iterations) with unique per-user salts and automatic legacy hash upgrades.
-* **Secret & Backup Encryption:** `.env` credentials and automated/manual XML backups encrypted via **Windows DPAPI**.
-* **LAN Server Hardening:** Token-based manager authentication (`X-User-Token`), strict CORS policies, and `UPDLOCK/ROWLOCK` concurrency protection against negative stock.
-* **Asymmetric Licensing:** Hardware-locked activation verified via **RSA-2048** digital signatures with anti-clock-tampering protection.
-
-### 🛠️ Prerequisites
-* **OS:** Windows 10 / Windows 11 (64-bit).
-* **Runtime:** [.NET 8.0 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0).
-* **Database:** Microsoft SQL Server (Express / Standard / Enterprise) or LocalDB.
-* **IDE (for building):** Visual Studio 2022 with `.NET desktop development` workload.
-
-### 🚀 Quick Start
-1. **Clone the repository:**
+### 🛠️ Reproducible Build from Source
+1. **Requirements:** Windows 10/11 (64-bit), [.NET 8.0 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0), Visual Studio 2022, and SQL Server.
+2. **Build (`Debug` or `Release`):**
    ```bash
-   git clone https://github.com/YOUR_USERNAME/SmartMarket-POS-v1.5.git
-   cd SmartMarket-POS-v1.5
+   git clone https://github.com/YOUR_USERNAME/SmartMarket-POS-v1.3.git
+   cd SmartMarket-POS-v1.3
    ```
-2. **Configure `.env`:**
-   Create a `.env` file in the application output directory (next to the `.exe`):
-   ```env
-   SUPERMARKET_DB_CONNECTION=Data Source=localhost\SQLEXPRESS;Initial Catalog=SupermarketDB;Integrated Security=True;TrustServerCertificate=True;Encrypt=False;Pooling=True;Min Pool Size=0;Max Pool Size=200
-   GEMINI_API_KEY=your_gemini_api_key_here
-   TELEGRAM_BOT_TOKEN=your_telegram_bot_token_here
-   TELEGRAM_CHAT_ID=your_chat_id_here
-   ```
-   > On first launch, the system automatically creates `SupermarketDB`, builds all tables/indexes, and encrypts sensitive `.env` secrets locally via DPAPI.
-3. **Default Admin Login:**
-   * **Username:** `المدير`
-   * **Password:** `0000` *(Change immediately after first login)*
+   Open `Supermarket_System.sln` in Visual Studio 2022 and press `Ctrl+Shift+B`.
+3. **Optional Release Obfuscation (`ConfuserEx`):**
+   * Place `Confuser.CLI.exe` (and its `.dll` dependencies) inside `Tools\ConfuserEx\`.
+   * Building in **`Release`** mode automatically generates the protected binary inside:
+     ```text
+     bin\Release
+et8.0-windows10.0.19041.0\Protected     ```
+   * *Note:* If `Confuser.CLI.exe` is not present, the MSBuild pipeline gracefully skips obfuscation with a non-blocking warning so evaluators can always compile cleanly.
 
-### 🏗️ Release Build & Obfuscation
-1. Place `Confuser.CLI.exe` inside `Tools\ConfuserEx\`.
-2. Open `Supermarket_System.sln` in **Visual Studio 2022**, select **`Release`**, and build (`Ctrl+Shift+B`) to generate the obfuscated binary inside the `Protected` directory.
+<div align="right"><a href="#top">⬆️ Back to Top</a></div>
 
 ---
 
 <div dir="rtl" lang="ar">
 
-## 🇩🇿 التوثيق باللغة العربية
+<a id="توثيق-لجنة-التحكيم-والمقيمين-ar"></a>
+## ⚖️ توثيق لجنة التحكيم والمقيّمين (AR)
 
-### 📋 نظرة عامة
-**SmartMarket POS v1.5** هو نظام سطح مكتب احترافي متكامل لإدارة نقاط البيع والمحاسبة والمخزون، مبني بتقنية **C# (.NET 8 Windows Forms)** وقاعدة بيانات **Microsoft SQL Server**. تم تصميمه لتحمل أكثر من **10 ملايين حركة** بكفاءة عالية، مع دمج **الذكاء الاصطناعي (Gemini AI)**، تنبيهات **تيليغرام**، ونقطة بيع وجرد عبر الهواتف على **الشبكة المحلية (LAN)**.
+### 📋 نظرة هندسية عامة
+**SmartMarket POS — v1.3** هو نظام سطح مكتب احترافي متكامل لإدارة نقاط البيع والمحاسبة والمخزون، مطوّر بتقنية **C# (.NET 8 Windows Forms)** وقاعدة بيانات **Microsoft SQL Server**. صُمم النظام ليتحمل أكثر من **10 ملايين سجل** بكفاءة عالية، جامعاً بين سرعة الكاشير، الدقة المحاسبية، تكامل الأجهزة الطرفية، أتمتة **Google Gemini AI**، تقارير **Telegram Bot**، وخادم **LAN Web POS** مدمج للهواتف.
 
-### ✨ أبرز الميزات والوظائف
+### ⚡ دليل التقييم السريع في دقيقتين (تشغيل فوري دون تعقيد)
+1. **التشغيل والتهيئة التلقائية:** شغّل ملف `Supermarket_System.exe` مباشرة؛ سيقوم محرك الإقلاع (`DatabaseConfig.TryEnsureStartupConnection`) باكتشاف خادم SQL Server المحلي تلقائياً وإنشاء قاعدة البيانات `SupermarketDB` بكافة جداولها وفهارسها من `Database_Setup.sql` دون الحاجة لإنشاء ملف `.env` يدوياً.
+2. **بيانات الدخول الافتراضية للمقيّمين:**
+   * **اسم المستخدم:** `admin`
+   * **كلمة المرور:** `0000`
+3. **تهيئة المفاتيح الاختيارية من داخل الواجهة:**
+   * **الذكاء الاصطناعي وحماية الإدارة:** افتح **المساعد الذكي (Gemini AI) ← ⚙️ الإعدادات** لضبط `GEMINI_API_KEY`، `HF_API_KEY`، `SUPERMARKET_DB_CONNECTION`، و`SUPERMARKET_ADMIN_KEY` (تُشفّر محلياً تلقائياً عبر **Windows DPAPI**).
+   * **تنبيهات تيليغرام:** افتح **الإدارة المتقدمة ← الأرصدة والأرشفة وتيليغرام والعملات** لضبط `TELEGRAM_BOT_TOKEN` و`TELEGRAM_CHAT_ID`.
 
-#### 1. 🛒 نقطة بيع فائقة السرعة (POS)
-* **طرق دفع متعددة ومختلطة:** دعم البيع النقدي، الآجل (الديون)، والدفع المختلط (نقدي + بطاقة CIB / الذهبية + دين آجل في فاتورة واحدة).
-* **تعدد الوحدات والباركودات:** ربط (الحبة / الحزمة / الكرتون) بأسعار مختلفة وخصم الكمية المكافئة من المخزون تلقائياً.
-* **دعم الميزان الإلكتروني وقارئ الباركود:** قراءة ملصقات الميزان (الوزن أو السعر) ومعالجة تعارض لوحات المفاتيح (`AZERTY` / `QWERTY` / العربية) تلقائياً.
-* **العروض التلقائية ونقاط الولاء:** تفعيل خصومات الكميات وعروض `2+1 مجاناً`، واكتساب واستبدال نقاط العملاء مباشرة عند البيع.
+### 🏗️ المعمارية البرمجية ونقاط القوة الهندسية
+* **فصل المسؤوليات والنمطية (`Separation of Concerns`):**
+  * `BaseSmartLogForm.cs`: كلاس أب موحّد لشاشات السجلات الثماني (`DoubleBuffered`، تحجيم DPI، وتسجيل مركزي للأخطاء).
+  * `ThermalReceiptPaginator.cs` و`Form1.Printing.cs`: محرك تقسيم صفحات الطباعة الحرارية 80mm/58mm تلقائياً للكشوفات الطويلة عبر `e.HasMorePages`.
+  * `EnterpriseFeaturesService.cs`: إدارة متوسط التكلفة المرجح (WAC)، خصم الدفعات حسب الصلاحية (FEFO)، إقفال وأرشفة السنوات المالية، وحاسبة الزكاة الشرعية (2.5%).
+  * `DatabaseConfig.cs` و`LicenseManager.cs`: ترخيص غير متماثل **RSA-2048** مرتبط ببصمة الجهاز مع حماية ضد التلاعب بالتاريخ، تشفير الأسرار والنسخ الاحتياطية عبر **Windows DPAPI**، وتجزئة كلمات المرور بـ `PBKDF2-HMACSHA256` (100,000 دورة).
+  * `AppLogger.cs`: نظام تسجيل منظم متعدد الخيوط مع تدوير الملفات وتنقية البيانات الحساسة تلقائياً.
+* **الأداء العالي ومنع التضارب:** اعتماد `async/await` مع `CancellationTokenSource` لمنع تجمّد الواجهة، استعلامات بحث صديقة للفهارس (`SARGable`)، وأقفال معاملات SQL (`UPDLOCK/ROWLOCK`) لمنع البيع بالسالب.
 
-#### 2. 📊 محرك محاسبي ومخزني متكامل
-* **متوسط سعر الشراء المرجح (WAC):** إعادة احتساب تكلفة الشراء المرجحة تلقائياً مع كل فاتورة مشتريات.
-* **التراجع والحذف من الجذور:** إمكانية التراجع عن أي حركة خاطئة (فاتورة، مصروف، تحويل، إتلاف) داخل معاملة SQL آمنة لإعادة الكميات للمخزون وأرصدة الصندوق والعملاء والموردين بدقة متناهية.
-* **جرد الصندوق بالفئات النقدية:** عدّ الأوراق والقطع النقدية (2000، 1000، 500 دج...) وحساب الفارق (عجز / فائض) وترحيله محاسبياً.
-* **إقفال وأرشفة السنوات المالية:** ترحيل الفواتير القديمة والأرصدة الختامية إلى جداول الأرشيف بضغطة زر.
+### 🛠️ البناء من الكود المصدري (`Reproducible Build`)
+1. **المتطلبات:** نظام Windows 10/11 (64-bit)، حزمة [.NET 8.0 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)، برنامج Visual Studio 2022، وخادم SQL Server.
+2. **خطوات البناء:**
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/SmartMarket-POS-v1.3.git
+   cd SmartMarket-POS-v1.3
+   ```
+   افتح الحل `Supermarket_System.sln` في Visual Studio 2022 واضغط `Ctrl+Shift+B`.
+3. **التشفير الاختياري للإنتاج (`ConfuserEx`):**
+   * ضع `Confuser.CLI.exe` وملفات `.dll` المرافقة له داخل المجلد `Tools\ConfuserEx\`.
+   * عند البناء بوضع **`Release`**، يُنتج النظام النسخة المحمية تلقائياً في المسار:
+     ```text
+     bin\Release
+et8.0-windows10.0.19041.0\Protected     ```
+   * *ملاحظة:* في حال عدم وجود `Confuser.CLI.exe`، يتجاوز البناء خطوة التشفير بسلاسة مع تنبيه بسيط لضمان نجاح البناء دائماً لدى لجنة التحكيم.
 
-#### 3. 📦 إدارة المخزون والصلاحية (FEFO)
-* **تتبع الصلاحية والدفعات:** خصم البضاعة الأقرب انتهاءً تلقائياً (FEFO) مع تنبيهات استباقية للسلع التي تنتهي صلاحيتها خلال 30 يوماً.
-* **المرتجعات والإتلاف:** إدارة كاملة لمرتجعات المبيعات والمشتريات وطباعة وصولات الإرجاع، وتسجيل الإتلاف بإذن إداري.
-
-#### 4. 🤖 الذكاء الاصطناعي وتنبيهات Telegram
-* **مسح فواتير الموردين (AI OCR):** تصوير فاتورة المورد وتحويل أصنافها وأسعارها إلى قاعدة البيانات تلقائياً عبر **Gemini AI**.
-* **المساعد المالي والأوامر الصوتية:** تحليل أداء المتجر وتنفيذ قيود الكاشير صوتياً مع قراءة الردود صوتياً (TTS).
-* **التكامل مع Telegram Bot:** إرسال ملخص المبيعات اليومي، تنبيهات البيع بأقل من التكلفة، نواقص المخزون، والنسخ الاحتياطية المشفرة لهاتف المدير.
-
-#### 5. 📱 نقطة بيع وجرد بالهاتف عبر الشبكة المحلية (LAN Web)
-* **خادم ويب محلي مدمج:** يتيح للعمال استخدام الهواتف الذكية أو المتصفح للبيع والجرد السريع عبر شبكة الواي فاي المحلية دون الحاجة لإنترنت خارجي.
-
-#### 6. 🕌 حاسبة زكاة المال والمخزون
-* **حساب النصاب الشرعي (2.5%):** احتساب الزكاة تلقائياً بناءً على السيولة النقدية في الصندوق والخزينة، قيمة البضاعة في المخزون، والديون المرجوة بعد خصم مستحقات الموردين، مع تنبيه تلقائي عند حلول الحول.
-
-### 🛡️ الأمان وحماية البيانات
-* **تشفير كلمات المرور:** استخدام خوارزمية `PBKDF2-HMACSHA256` (100,000 دورة) مع Salt عشوائي فريد لكل مستخدم.
-* **حماية الأسرار والنسخ الاحتياطية:** تشفير ملفات `.env` والنسخ الاحتياطية التلقائية واليدوية عبر **Windows DPAPI**.
-* **حماية خادم الشبكة (LAN):** مصادقة الجلسات عبر `X-User-Token`، تقييد `CORS`، ومنع البيع بالسالب على مستوى قاعدة البيانات.
-* **نظام الترخيص الرقمي:** تفعيل مدى الحياة مرتبط ببصمة القرص الصلب وتوقيع غير متماثل **RSA-2048** مع حماية ضد التلاعب بساعة النظام.
-
-### 🚀 خطوات التشغيل السريع
-1. أنشئ ملف `.env` في مجلد التشغيل الرئيسي (بجانب الملف التنفيذي) وأضف سلسلة الاتصال ومفاتيح API كما في القسم الإنجليزي أعلاه.
-2. عند أول تشغيل، يقوم النظام تلقائياً بإنشاء قاعدة البيانات `SupermarketDB` وكافة الجداول والفهارس.
-3. **بيانات الدخول الافتراضية:** اسم المستخدم `المدير` وكلمة المرور `0000` *(يُنصح بتغييرها فوراً بعد الدخول)*.
-
-### 📄 الترخيص والحقوق (License)
-هذا المشروع محمي بموجب حقوق الملكية الفكرية. يُمنع إعادة توزيع الكود المصدري أو النسخ التنفيذية دون ترخيص رسمي من المطور.
+<div align="left"><a href="#top">⬆️ العودة للأعلى</a></div>
 
 </div>
+
+---
+
+<a id="shop-owners--store-managers-guide-en"></a>
+## 🏪 Shop Owners & Store Managers Guide (EN)
+
+### 🌟 Why SmartMarket POS — v1.3 for Your Store?
+**SmartMarket POS — v1.3** is built to run your supermarket or retail store smoothly, prevent cashier mistakes, and keep full control over cash, inventory, and profits—even without an internet connection.
+
+### ✨ Key Everyday Features
+* **🛒 Fast Checkout & Flexible Payments:** Supports Cash, Customer Credit (Debt), and Split Payments (Cash + CIB / Edahabia Card + Credit) on a single receipt, plus multi-unit barcodes (Piece, Pack, Carton) and electronic scale labels.
+* **🛡️ Mistake-Proof Accounting:**
+  * **Root-Level Undo:** Authorized managers can reverse an erroneous invoice, expense, or stock movement cleanly, restoring stock and cash balances automatically.
+  * **Cash Drawer Counter:** Count banknotes and coins at shift closing with automatic shortage/surplus tracking.
+* **📦 Smart Expiry & Stock Control (FEFO):** Automatically deducts items closest to expiration first and alerts you 30 days before expiry.
+* **🤖 AI Invoice Reader & Voice Assistant:** Snap a photo of a supplier's paper invoice to import items and costs automatically using **Gemini AI**, or record transactions by voice.
+* **📱 Mobile POS & Stocktaking via Wi-Fi:** Connect staff smartphones over your store's local Wi-Fi to scan barcodes, check prices, or perform stocktakes without internet.
+* **📲 Daily Telegram Reports on Your Phone:** Receive end-of-day sales summaries, low-stock warnings, below-cost sale alerts, and encrypted backups directly on Telegram.
+* **🕌 Automatic Zakat Calculator:** Calculates annual Zakat (2.5%) on cash, inventory value, and customer receivables minus supplier debts.
+
+### 🚀 Easy First-Time Setup for Store Owners
+1. **Start the Program:** Double-click `Supermarket_System.exe`. The database sets itself up automatically on the first run.
+2. **Sign In:**
+   * **Username:** `admin`
+   * **Password:** `0000` *(Go to **Users & Permissions** right away to set your own private password).*
+3. **Set Up Your Security & Smart Features (Optional):**
+   * **Manager Reset Key & AI:** Open **Smart Assistant (Gemini AI) → ⚙️ Settings** to set your private **Manager Key (`SUPERMARKET_ADMIN_KEY`)** for protecting system resets, and paste your `GEMINI_API_KEY` if you want AI invoice scanning.
+   * **Telegram Phone Alerts:** Open **Advanced Management → Balances, Archiving, Telegram & Currencies** and enter your `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
+
+<div align="right"><a href="#top">⬆️ Back to Top</a></div>
+
+---
+
+<div dir="rtl" lang="ar">
+
+<a id="دليل-أصحاب-المحلات-والمستخدمين-ar"></a>
+## 🏪 دليل أصحاب المحلات والمستخدمين (AR)
+
+### 🌟 لماذا تختار SmartMarket POS — v1.3 لإدارة محلك؟
+تم تصميم **SmartMarket POS — v1.3** ليجعل البيع اليومي سريعاً وسهلاً للكاشير، ويمنحك كصاحب محل رقابة كاملة على الصندوق، الديون، المخزون، والأرباح الصافية بدقة عالية ودون الحاجة للإنترنت.
+
+### ✨ أبرز المزايا العملية لمحلك
+* **🛒 بيع سريع وطرق دفع متنوعة:** يدعم البيع النقدي، الآجل (الديون)، والدفع المختلط (نقدي + بطاقة CIB / الذهبية + دين في فاتورة واحدة)، مع دعم باركود الحبة والحزمة والكرتون وملصقات الميزان الإلكتروني.
+* **🛡️ حماية كاملة من أخطاء الإدخال:**
+  * **التراجع من الجذور:** إمكانية إلغاء أي فاتورة أو مصروف خاطئ بصلاحية المدير لإعادة الكميات للمخزون وأرصدة الصندوق والزبائن بدقة.
+  * **جرد الصندوق بالفئات النقدية:** عدّ الأوراق النقدية (2000، 1000، 500 دج...) عند إغلاق الوردية وكشف أي عجز أو فائض فوراً.
+* **📦 مراقبة الصلاحية والمخزون (FEFO):** يبيع البضاعة الأقرب لانتهاء الصلاحية أولاً وينبّهك قبل انتهاء صلاحية السلع بـ 30 يوماً لتفادي الخسائر.
+* **🤖 قراءة فواتير الموردين بالذكاء الاصطناعي:** صوّر فاتورة المورد الورقية ليقوم المساعد الذكي (**Gemini AI**) باستخراج الأصناف والأسعار وإدخالها للمخزون تلقائياً.
+* **📱 البيع والجرد بالهاتف داخل المحل (Wi-Fi):** يتيح لعمالك استخدام هواتفهم عبر شبكة الواي فاي المحلية للمحل للجرد السريع أو البيع دون استهلاك الإنترنت.
+* **📲 تقارير يومية على هاتفك عبر تيليغرام:** يصلك ملخص المبيعات اليومي، تنبيهات نفاد المخزون، تحذيرات البيع بأقل من سعر الشراء، ونسخة احتياطية مشفرة إلى حسابك في تيليغرام.
+* **🕌 حاسبة الزكاة الشرعية:** تحسب زكاة أموال وبضائع المحل (2.5%) تلقائياً بدقة وسهولة.
+
+### 🚀 خطوات التشغيل السريع لأصحاب المحلات
+1. **تشغيل البرنامج:** افتح `Supermarket_System.exe`؛ سيقوم البرنامج بتجهيز قاعدة البيانات تلقائياً في أول تشغيل دون أي إعدادات معقدة.
+2. **تسجيل الدخول الأول:**
+   * **اسم المستخدم:** `admin`
+   * **كلمة المرور:** `0000` *(يُنصح بتغييرها فوراً من شاشة **إدارة المستخدمين** لحماية حسابك).*
+3. **تفعيل الحماية والميزات الذكية (اختياري):**
+   * **كلمة مرور تصفير النظام والذكاء الاصطناعي:** افتح **المساعد الذكي (Gemini AI) ← ⚙️ الإعدادات** لتعيين **مفتاح المدير المخصص (`SUPERMARKET_ADMIN_KEY`)** لحماية تصفير النظام، وإدخال مفتاح `GEMINI_API_KEY` لتفعيل قراءة الفواتير بالذكاء الاصطناعي.
+   * **تقارير تيليغرام على هاتفك:** افتح **الإدارة المتقدمة ← الأرصدة والأرشفة وتيليغرام والعملات** وأدخل `TELEGRAM_BOT_TOKEN` و`TELEGRAM_CHAT_ID`.
+
+### 📄 الترخيص والحقوق (License)
+هذا النظام محمي بموجب حقوق الملكية الفكرية. يُمنع إعادة توزيع الكود المصدري أو النسخ التنفيذية دون ترخيص رسمي من المطوّر.
+
+<div align="left"><a href="#top">⬆️ العودة للأعلى</a></div>
+
+</div>
+
